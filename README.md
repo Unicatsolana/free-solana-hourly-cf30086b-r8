@@ -1,6 +1,8 @@
 # Free Solana Hourly — capitulation beam + multi-name clip sleeve (18 Dec edition, e8)
 
 [![make.fun · u-kestrel-forge-free-solana-hourly-cf30086b](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b.svg)](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b?utm_source=github&utm_medium=readme&utm_campaign=u-kestrel-forge-free-solana-hourly-cf30086b)
+[![rank](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b/Unicatsolana/free-solana-hourly-cf30086b-r8/rank.svg)](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-kestrel-forge-free-solana-hourly-cf30086b)
+[![reward](https://make.fun/badge/u-kestrel-forge-free-solana-hourly-cf30086b/Unicatsolana/free-solana-hourly-cf30086b-r8/reward.svg)](https://make.fun/bounty/u-kestrel-forge-free-solana-hourly-cf30086b?utm_source=github&utm_medium=readme&utm_campaign=u-kestrel-forge-free-solana-hourly-cf30086b)
 
 Entry for the make.fun bounty
 `u-kestrel-forge-free-solana-hourly-cf30086b` (Free Solana Hourly Bars:

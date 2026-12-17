@@ -26,8 +26,8 @@ Structure, against the previous edition's fixed tiers:
   exits       per-rule take-profit (depth-scaled), stop and max hold;
               breakeven stop once the bar high is +2% over entry
               (snap +2.5%); trailing exit armed at +5%, out on a 0.8%
-              give-back. Fill caps: buys 60 bps, sells 60 bps
-              (trend rider 90), clip/probe uncapped.
+              give-back. Fill caps: buys 60 bps (clip 90), sells
+              60 bps (trend rider 90), probe uncapped.
   cold start  before a snap/mid/fast lookback exists, the rule can
               trigger on the return since the first bar only on a
               proportionally extreme drop (trigger scaled by
@@ -73,6 +73,7 @@ BE_LEVEL = -0.005
 TRAIL_ARM = 0.05
 TRAIL_GIVEBACK = 0.008
 BUY_CAP_BPS = 60
+CLIP_BUY_CAP_BPS = 90
 SELL_CAP_BPS = 60
 SELL_CAP_MOM_BPS = 90
 NO_CAP_BPS = 10000
@@ -282,7 +283,13 @@ class Bot:
                 "client_id": cid,
                 "symbol": symbol,
                 "notional_quote_units": str(notional),
-                "max_slippage_bps": NO_CAP_BPS if tier in ("probe", "clip")
+                # Clip buys fill at the next bar's open; cap the
+                # fill 90 bps over the decision close so a gap up
+                # cannot erase the washout edge being bought. The
+                # probe stays uncapped: it exists to clear the
+                # trade floor in a quiet window.
+                "max_slippage_bps": NO_CAP_BPS if tier == "probe"
+                else CLIP_BUY_CAP_BPS if tier == "clip"
                 else BUY_CAP_BPS,
             })
             cash -= notional + notional // 1000
@@ -335,8 +342,12 @@ class Bot:
             else:
                 blocked.append(symbol)
 
-        # Trend rider from cash left after the core.
-        if cash >= seat:
+        # Trend rider from cash left after the core. Gate on cash
+        # actually held minus what this bar already spent: `cash`
+        # also carries estimated proceeds of sells decided this
+        # bar, and those credit only after this bar's buys fill,
+        # so they cannot fund a seat decided now.
+        if self.cash - spent >= seat:
             lookback, trigger = RULES["mom"][0], RULES["mom"][1]
             movers = []
             for symbol in self.symbols:
@@ -347,7 +358,7 @@ class Bot:
                     movers.append((-r, symbol))
             movers.sort()
             for _, symbol in movers:
-                if cash < seat:
+                if self.cash - spent < seat:
                     break
                 if place(symbol, "mom", seat):
                     bought.add(symbol)
@@ -378,14 +389,25 @@ class Bot:
                 if place(symbol, "clip", clip_seat):
                     bought.add(symbol)
 
-        # Rotate the clip out if a core candidate was blocked by cash.
-        if blocked and cash < seat and budget_orders > 0:
-            held_clip = [sym for sym, m in self.meta.items()
-                         if m["tier"] == "clip"
-                         and sym in self.positions
-                         and sym not in self.pending_sell]
+        # Rotate a clip out if a core candidate was blocked by
+        # cash actually held (estimated sell proceeds in `cash`
+        # do not fund this bar's buys). Sell the worst-performing
+        # clip against its entry price, name as tie-break, so the
+        # clips still working toward their take-profit stay on.
+        if blocked and self.cash - spent < seat and budget_orders > 0:
+            held_clip = []
+            for sym, m in self.meta.items():
+                if m["tier"] != "clip" or sym not in self.positions \
+                        or sym in self.pending_sell:
+                    continue
+                bar = self.latest_bar.get(sym)
+                if bar is None or m["entry_price"] <= 0:
+                    continue
+                held_clip.append(
+                    (int(bar["c"]) / m["entry_price"] - 1.0, sym))
+            held_clip.sort()
             if held_clip:
-                symbol = held_clip[0]
+                symbol = held_clip[0][1]
                 cid = self.client_id()
                 self.pending[cid] = ("sell", symbol, "clip", seq,
                                      RULES["clip"][2])

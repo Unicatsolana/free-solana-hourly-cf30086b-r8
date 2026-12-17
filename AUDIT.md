@@ -44,3 +44,38 @@ ini. Status e8 ditentukan board sesudah submit, bukan audit ini.
   sesuai format.
 - Grade-local kit resmi dijalankan sebagai cek protokol dan
   guardrail; hasilnya tidak dipakai sebagai klaim skor.
+
+## Perbaikan sesudah check kit gagal (2026-12-17)
+
+Angka board server yang berlaku: cutoff rank 10 +$3,095.39,
+entry kita rank 33 +$1,345.99, gap board −$1,749.40. Perbaikan
+di bawah tidak mengubah status itu; e8 tetap belum terbukti
+apa pun di board sampai tersubmit dan tampil di board. Tidak
+ada skor lokal yang dipakai sebagai gap atau prediksi di sini.
+
+- README: badge rank dan reward untuk repo
+  `Unicatsolana/free-solana-hourly-cf30086b-r8` ditambahkan.
+- Trend rider kini digerbangi kas nyata tersisa
+  (`cash` akun dikurangi belanja bar ini), bukan variabel
+  `cash` internal yang ikut menghitung estimasi hasil sell
+  bar yang sama. Hasil sell itu baru terkredit sesudah buy
+  bar ini fill, jadi tidak bisa mendanai seat yang diputuskan
+  sekarang.
+- Rotasi clip keluar memakai syarat kas nyata yang sama, dan
+  clip yang dijual adalah yang performanya paling buruk
+  terhadap harga entry-nya (tie-break nama), bukan clip
+  pertama menurut urutan dict. Clip yang masih berjalan
+  menuju take-profit-nya dipertahankan.
+- Buy clip tidak lagi uncapped: fill di open bar berikutnya
+  dibatasi 90 bps di atas close keputusan, supaya gap naik
+  tidak menghapus edge washout yang dibeli. Probe tetap
+  uncapped karena tugasnya menembus lantai trade di jendela
+  sepi.
+- Struktur strategi tidak berubah: capitulation beam +
+  clip sleeve multi-nama dipertahankan, semua aturan causal,
+  tanpa lookahead dan tanpa jadwal jendela dev.
+- Verifikasi ulang sesudah edit: compile bersih, standard
+  library saja (`json`, `statistics`, `sys`); smoke test
+  bars-replay/v1 hello/batch/done, 20 batch, 7 simbol turun
+  bertahap memicu 3 buy clip 2% equity di bar 12, semuanya
+  cap 90 bps; dua run identik, deterministik.
